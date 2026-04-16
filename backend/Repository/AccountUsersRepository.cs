@@ -1,5 +1,5 @@
 using Models;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 namespace wandaAPI.Repositories
 {
     public class AccountUsersRepository : IAccountUsersRepository
@@ -16,12 +16,12 @@ namespace wandaAPI.Repositories
 
         public async Task AddAsync(AccountUsers accountUsers)
         {
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
                 string query = "INSERT INTO ACCOUNT_USERS (user_id, account_id) VALUES (@user_id, @account_id);";
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@user_id", accountUsers.User_id);
                     command.Parameters.AddWithValue("@account_id", accountUsers.Account_id);
@@ -35,12 +35,12 @@ namespace wandaAPI.Repositories
         {
             var usersList = new List<AccountUsers>();
 
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
                 string query = "SELECT user_id, account_id, joined_at FROM ACCOUNT_USERS WHERE account_id = @account_id";
 
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@account_id", accountId);
 

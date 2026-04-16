@@ -7,6 +7,7 @@ using wandaAPI.Services;
 using System.Text.Json.Serialization;
 using wandaAPI.Workers;
 
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -1,7 +1,7 @@
 using Models;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.Extensions.Configuration;
-using Models.DTOS; // Asegúrate de tener esto para IConfiguration
+using Models.DTOS; 
 
 namespace wandaAPI.Repositories
 {
@@ -18,12 +18,12 @@ namespace wandaAPI.Repositories
         {
             var users = new List<User>();
 
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
                 string query = "SELECT user_id, name, email, password, role FROM USERS";
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     using (var reader = await command.ExecuteReaderAsync())
                     {
@@ -50,12 +50,12 @@ namespace wandaAPI.Repositories
         {
             User user1 = null;
 
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
                 string query = "SELECT user_id, name, email, password, role FROM USERS WHERE user_id = @user_id";
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@user_id", id);
 
@@ -80,17 +80,18 @@ namespace wandaAPI.Repositories
 
         public async Task<int> AddAsync(User user1)
         {
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
-                string query = "INSERT INTO USERS (name, email, password, role) VALUES (@name, @email, @password, @role); SELECT SCOPE_IDENTITY();";
-                using (var command = new SqlCommand(query, connection))
+                string query = "INSERT INTO USERS (name, email, password, role) VALUES (@name, @email, @password, @role) RETURNING user_id;";
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@name", user1.Name);
                     command.Parameters.AddWithValue("@email", user1.Email);
                     command.Parameters.AddWithValue("@password", user1.Password);
                     command.Parameters.AddWithValue("@role", string.IsNullOrEmpty(user1.Role) ? "User" : user1.Role);
+                    
                     var result = await command.ExecuteScalarAsync();
                     return Convert.ToInt32(result);
                 }
@@ -99,13 +100,13 @@ namespace wandaAPI.Repositories
 
         public async Task UpdateAsync(User user1)
         {
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
         
                 string query = "UPDATE USERS SET name = @name, email = @email, password = @password, role = @role WHERE user_id = @user_id";
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@user_id", user1.User_id);
                     command.Parameters.AddWithValue("@name", user1.Name);
@@ -121,12 +122,12 @@ namespace wandaAPI.Repositories
 
         public async Task DeleteAsync(int id)
         {
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
                 string query = "DELETE FROM USERS WHERE user_id = @user_id";
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@user_id", id);
 
@@ -138,7 +139,7 @@ namespace wandaAPI.Repositories
         public async Task<List<User>> GetByAccountIdAsync(int accountId)
         {
             var users = new List<User>();
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
@@ -149,7 +150,7 @@ namespace wandaAPI.Repositories
             JOIN ACCOUNT_USERS au ON u.user_id = au.user_id 
             WHERE au.account_id = @account_id";
 
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@account_id", accountId);
                     using (var reader = await command.ExecuteReaderAsync())
@@ -174,7 +175,7 @@ namespace wandaAPI.Repositories
 
         public async Task<SystemStatsDto> GetSystemStatsAsync()
         {
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
                 await connection.OpenAsync();
                 string query = @"
@@ -188,7 +189,7 @@ namespace wandaAPI.Repositories
                 (SELECT COUNT(*) FROM TRANSACTIONS) as TotalTransactions,
                 (SELECT SUM(amount) FROM ACCOUNTS WHERE account_type = 'personal') as TotalBalance";
 
-                using (var command = new SqlCommand(query, connection))
+                using (var command = new NpgsqlCommand(query, connection))
                 {
                     using (var reader = await command.ExecuteReaderAsync())
                     {
